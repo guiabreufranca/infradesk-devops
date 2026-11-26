@@ -1,0 +1,76 @@
+name: Pipeline DevOps Aula - InfraDesk
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  setup:
+    name: "🔧 Setup"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+      - name: Listar arquivos
+        run: ls -la
+
+  validation:
+    name: "✅ Validação"
+    runs-on: ubuntu-latest
+    needs: setup
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verificar index.html na raiz
+        run: |
+          if [ ! -f index.html ]; then
+            echo "Erro: index.html não encontrado!"
+            exit 1
+          fi
+      - name: Verificar sintaxe JavaScript
+        run: npm run check
+      - name: Executar testes da aplicação
+        run: npm test
+      - name: Validação concluída
+        run: echo "Validação e testes aprovados."
+
+  build:
+    name: "🏗 Build (simulado)"
+    runs-on: ubuntu-latest
+    needs: validation
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Criar artefato de build
+        run: npm run build
+      - name: Verificar dist
+        run: |
+          npm run verify
+          ls -la dist
+      - name: Salvar artefato da execução
+        uses: actions/upload-artifact@v4
+        with:
+          name: infradesk-dist
+          path: dist/
+          if-no-files-found: error
+
+  deploy:
+    name: "🚀 Deploy (informativo)"
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Informar deploy automático
+        run: echo "Cloudflare Pages fará deploy automaticamente pelo Connect to Git."
